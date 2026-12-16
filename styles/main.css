@@ -2312,6 +2312,20 @@ section { padding: var(--sp-3xl) 0; }
   padding-left: 6px;
 }
 
+/* ── Timeline cards: always-visible auto slideshow ── */
+.tl-slideshow {
+  height       : 170px;
+  margin-top   : var(--sp-md);
+  border-radius: var(--r-sm);
+}
+.tl-slideshow .r-slide img { object-position: center 30%; }
+.tl-slideshow .r-slide-caption {
+  padding-right : 56px;
+  white-space   : nowrap;
+  overflow      : hidden;
+  text-overflow : ellipsis;
+}
+
 /* ══════════════════════════════════════
    FLORA — flat botanical lettering on hero name (see scripts/flora.js)
 ══════════════════════════════════════ */
