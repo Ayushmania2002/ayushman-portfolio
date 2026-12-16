@@ -45,6 +45,7 @@
         <p class="reach-status reach-status--present">&#x1F7E2;&nbsp; I&rsquo;m here right now!</p>
         <p class="reach-inst-name">Bidhannagar, Kolkata</p>
         <p class="reach-inst-sub">Home &middot; West Bengal, India</p>
+        <p class="reach-inst-sub">Back home for a couple of weeks before heading to the USA &#x2708;&#xFE0F;</p>
         <p class="reach-inst-sub" style="margin-top:6px">Feel free to connect via any of the social links above&nbsp;&#x1F44B;</p>
         <a href="https://maps.google.com/?q=22.5778807,88.4092447" target="_blank" rel="noopener" class="reach-directions">&#x2197; Open in Google Maps</a>
       `,
@@ -65,7 +66,7 @@
       presentHtml: `
         <p class="reach-status reach-status--present">&#x1F7E2;&nbsp; I&rsquo;m here right now!</p>
         <p class="reach-inst-name">ICAR&ndash;IARI, New Delhi</p>
-        <p class="reach-inst-sub">Senior Research Fellow &middot; 2026&ndash;present</p>
+        <p class="reach-inst-sub">Senior Research Fellow &middot; Jan&ndash;Dec 2026</p>
         <p class="reach-inst-sub">Plant Molecular Physiology Lab &middot; Lab 106, Pusa Campus</p>
         <p class="reach-inst-sub" style="margin-top:6px">Feel free to connect via any of the social links above&nbsp;&#x1F44B;</p>
         <a href="https://maps.google.com/?q=28.64039913532222,77.16226722593373" target="_blank" rel="noopener" class="reach-directions">&#x2197; Open in Google Maps</a>
@@ -73,8 +74,32 @@
       absentHtml: `
         <p class="reach-status reach-status--absent">&#x1F534;&nbsp; Oops! You can&rsquo;t find me here at the moment.</p>
         <p class="reach-inst-name">ICAR&ndash;IARI, New Delhi</p>
+        <p class="reach-inst-sub">Senior Research Fellow &middot; Jan&ndash;Dec 2026</p>
         <p class="reach-inst-sub">Plant Molecular Physiology Lab &middot; Pusa Campus</p>
         <a href="https://maps.google.com/?q=28.64039913532222,77.16226722593373" target="_blank" rel="noopener" class="reach-directions">&#x2197; Open in Google Maps</a>
+      `,
+    },
+    {
+      id      : 'rm-fargo',
+      cardId  : 'rc-fargo',
+      lat     : 46.903626,
+      lng     : -96.7970586,
+      zoom    : 15,
+      mapsUrl : 'https://maps.app.goo.gl/hVTCKhNpJFWXKztV7',
+      presentHtml: `
+        <p class="reach-status reach-status--present">&#x1F7E2;&nbsp; I&rsquo;m here right now!</p>
+        <p class="reach-inst-name">North Dakota State University</p>
+        <p class="reach-inst-sub">PhD Student &middot; Microbiology &middot; Geddes Lab</p>
+        <p class="reach-inst-sub">Fargo, North Dakota, USA</p>
+        <p class="reach-inst-sub" style="margin-top:6px">Feel free to connect via any of the social links above&nbsp;&#x1F44B;</p>
+        <a href="https://maps.app.goo.gl/hVTCKhNpJFWXKztV7" target="_blank" rel="noopener" class="reach-directions">&#x2197; Open in Google Maps</a>
+      `,
+      absentHtml: `
+        <p class="reach-status reach-status--absent">&#x1F534;&nbsp; Not yet! See you here in Spring 2027.</p>
+        <p class="reach-inst-name">North Dakota State University</p>
+        <p class="reach-inst-sub">Incoming PhD Student &middot; Geddes Lab</p>
+        <p class="reach-inst-sub">Fargo, North Dakota, USA</p>
+        <a href="https://maps.app.goo.gl/hVTCKhNpJFWXKztV7" target="_blank" rel="noopener" class="reach-directions">&#x2197; Open in Google Maps</a>
       `,
     },
   ];
@@ -208,6 +233,9 @@
     delhi    : 'rc-delhi',
     kolkata  : 'rc-kolkata',
     tirupati : 'rc-tirupati',
+    fargo    : 'rc-fargo',
+    ndsu     : 'rc-fargo',
+    usa      : 'rc-fargo',
   };
 
   /* ── Load location.json and apply presence ── */
@@ -215,7 +243,7 @@
     .then(r => r.json())
     .then(data => {
       const city       = (data.city || '').toLowerCase().trim();
-      const presentId  = CITY_MAP[city] || 'rc-delhi';
+      const presentId  = CITY_MAP[city] || 'rc-kolkata';
       applyPresence(presentId);
     })
     .catch(() => {

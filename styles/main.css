@@ -1180,6 +1180,7 @@ section { padding: var(--sp-3xl) 0; }
   color         : var(--accent);
   letter-spacing: .06em;
   margin-top    : 8px;
+  white-space   : nowrap;
   position      : relative;
   top           : auto;
   left          : auto;
@@ -1395,9 +1396,12 @@ section { padding: var(--sp-3xl) 0; }
 
 .reach-grid {
   display              : grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap                  : var(--sp-lg);
   margin-top           : var(--sp-2xl);
+}
+@media (max-width: 1200px) {
+  .reach-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
 .reach-card {
@@ -2301,4 +2305,81 @@ section { padding: var(--sp-3xl) 0; }
   font-family : var(--f-mono);
   border-left : 1px solid currentColor;
   padding-left: 6px;
+}
+
+/* ── Timeline cards with an always-visible slideshow ── */
+.tl-slideshow {
+  height       : 190px;
+  margin-top   : var(--sp-md);
+  border-radius: var(--r-sm);
+}
+.tl-slideshow .r-slide img { object-position: center 30%; }
+.tl-slideshow .r-slide-caption {
+  padding-right : 56px;
+  white-space   : nowrap;
+  overflow      : hidden;
+  text-overflow : ellipsis;
+}
+
+/* ══════════════════════════════════════
+   FLORA — botanical lettering on hero name
+══════════════════════════════════════ */
+.flora {
+  position      : absolute;
+  left          : 0;
+  top           : 0;
+  width         : 100%;
+  height        : 100%;
+  overflow      : visible;
+  pointer-events: none;
+  z-index       : 1;
+  --fl-stem  : #4fbf8b;
+  --fl-leaf  : #3fa877;
+  --fl-vein  : rgba(210,255,230,.45);
+  --fl-root  : #b79a7a;
+  --fl-nod   : #f19aa6;
+  --fl-nod-s : #c9687a;
+  --fl-petal : #c7a8f0;
+  --fl-petal2: #e4d2ff;
+  --fl-blade : #58c48c;
+  --fl-grain : #e8c468;
+  --fl-soil  : rgba(183,154,122,.45);
+}
+[data-theme="light"] .flora {
+  --fl-stem  : #2f7d57;
+  --fl-leaf  : #3b8f62;
+  --fl-vein  : rgba(255,255,255,.55);
+  --fl-root  : #8a6a4a;
+  --fl-nod   : #e27b8c;
+  --fl-nod-s : #a94a5e;
+  --fl-petal : #9b72d6;
+  --fl-petal2: #c9b0f0;
+  --fl-blade : #4a9e6b;
+  --fl-grain : #c9952b;
+  --fl-soil  : rgba(138,106,74,.45);
+}
+.flora .fl-stem    { fill: none; stroke: var(--fl-stem); stroke-width: max(1.4px, .016em); stroke-linecap: round; }
+.flora .fl-vine    { stroke-width: max(1.8px, .022em); }
+.flora .fl-thin    { stroke-width: max(1px, .01em); }
+.flora .fl-panicle { stroke-width: max(1.2px, .012em); }
+.flora .fl-leaf    { fill: var(--fl-leaf); }
+.flora .fl-vein    { fill: none; stroke: var(--fl-vein); stroke-width: max(.7px, .005em); stroke-linecap: round; }
+.flora .fl-root    { fill: none; stroke: var(--fl-root); stroke-width: max(1.2px, .012em); stroke-linecap: round; }
+.flora .fl-root.fl-thin { stroke-width: max(.9px, .008em); }
+.flora .fl-nodule  { fill: var(--fl-nod); stroke: var(--fl-nod-s); stroke-width: max(.8px, .006em); }
+.flora .fl-nodule-hi { fill: rgba(255,255,255,.55); }
+.flora .fl-petal   { fill: var(--fl-petal); }
+.flora .fl-petal2  { fill: var(--fl-petal2); }
+.flora .fl-blade   { fill: var(--fl-blade); opacity: .85; }
+.flora .fl-grain   { fill: var(--fl-grain); stroke: rgba(0,0,0,.18); stroke-width: .5px; }
+.flora .fl-soil    { fill: none; stroke: var(--fl-soil); stroke-width: max(1px, .01em); stroke-linecap: round; stroke-dasharray: 2 6; }
+
+.flora .fl-sway       { animation: flSway 5.5s ease-in-out infinite; transform-origin: 0 0; }
+.flora .fl-sway--slow { animation-duration: 7.5s; }
+@keyframes flSway {
+  0%, 100% { transform: rotate(-1.6deg); }
+  50%      { transform: rotate(1.6deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flora .fl-sway { animation: none; }
 }
