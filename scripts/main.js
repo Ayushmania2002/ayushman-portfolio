@@ -193,74 +193,45 @@
       setTimeout(() => { imgEl.src = ''; images = []; }, 300);
     }
 
-    // Timeline gallery cards
+    // Timeline gallery cards: always-visible auto slideshow; only clicking a picture opens the full gallery
     document.querySelectorAll('.tl-card--gallery').forEach((card) => {
-      // Hover-dropdown preview → auto-cycling slideshow of all the card's images
-      const prev = card.querySelector('.tl-img-preview');
       const list = (card.dataset.galleryImgs || '').split('|').map(s => s.trim()).filter(Boolean);
-      if (prev && list.length > 1) {
-        const first = prev.querySelector('img');
-        const alt0  = card.dataset.galleryAlt || (first && first.alt) || '';
-        prev.classList.add('tl-img-preview--multi');
-        const slides = [first];
-        list.slice(1).forEach((src, i) => {
-          const im = document.createElement('img');
-          im.src = src; im.alt = `${alt0} — ${i + 2}`; im.loading = 'lazy';
-          im.classList.add('tl-prev-off');
-          prev.appendChild(im);
-          slides.push(im);
-        });
-        let cur = 0, timer = null;
-        const step = () => {
-          slides[cur].classList.add('tl-prev-off');
-          cur = (cur + 1) % slides.length;
-          slides[cur].classList.remove('tl-prev-off');
-        };
-        card.addEventListener('mouseenter', () => { if (!timer) timer = setInterval(step, 2400); });
-        card.addEventListener('mouseleave', () => { clearInterval(timer); timer = null; });
-      }
-
-      // Always-visible auto slideshow inside the card (multi-image cards)
+      const alt  = card.dataset.galleryAlt || '';
+      card.querySelector('.tl-img-preview')?.remove();
+      if (!list.length) return;
+      const caps = (card.dataset.galleryCaps || '').split('|');
+      const ss = document.createElement('div');
+      ss.className = 'r-slideshow tl-slideshow';
+      const sl = list.map((src, i) => {
+        const d = document.createElement('div');
+        d.className = 'r-slide';
+        d.innerHTML = `<img src="${src}" alt="${alt} — ${i + 1}" loading="lazy" />` +
+          (caps[i] ? `<span class="r-slide-caption mono">${caps[i]}</span>` : '');
+        d.style.transition = 'opacity 1s ease-in-out';
+        d.style.opacity = i === 0 ? '1' : '0';
+        ss.appendChild(d);
+        return d;
+      });
+      let si = 0, dots = [];
       if (list.length > 1) {
-        const caps = (card.dataset.galleryCaps || '').split('|');
-        const ss = document.createElement('div');
-        ss.className = 'r-slideshow tl-slideshow';
-        const sl = list.map((src, i) => {
-          const d = document.createElement('div');
-          d.className = 'r-slide';
-          d.innerHTML = `<img src="${src}" alt="${(card.dataset.galleryAlt || '')} — ${i + 1}" loading="lazy" />` +
-            (caps[i] ? `<span class="r-slide-caption mono">${caps[i]}</span>` : '');
-          d.style.transition = 'opacity 1s ease-in-out';
-          d.style.opacity = i === 0 ? '1' : '0';
-          ss.appendChild(d);
-          return d;
-        });
         const dotsWrap = document.createElement('div');
         dotsWrap.className = 'r-slide-dots';
-        const dots = list.map((_, i) => {
+        dots = list.map((_, i) => {
           const dt = document.createElement('span');
           dt.className = 'r-slide-dot' + (i === 0 ? ' r-slide-dot--active' : '');
           dotsWrap.appendChild(dt);
           return dt;
         });
         ss.appendChild(dotsWrap);
-        card.insertBefore(ss, prev || null);
-        let si = 0;
         setInterval(() => {
           sl[si].style.opacity = '0'; dots[si].classList.remove('r-slide-dot--active');
           si = (si + 1) % sl.length;
           sl[si].style.opacity = '1'; dots[si].classList.add('r-slide-dot--active');
         }, 3000 + Math.floor(Math.random() * 800));
       }
-
-      card.addEventListener('click', (e) => {
-        if (e.target.closest('.tl-lab-btn')) return; // lab btn has its own handler
-        const raw  = card.dataset.galleryImgs || '';
-        const alt  = card.dataset.galleryAlt  || '';
-        const srcs = raw.split('|').map(s => s.trim()).filter(Boolean);
-        if (!srcs.length) return;
-        const imgs = srcs.map((src, i) => ({ src, alt: `${alt} — ${i + 1}` }));
-        openGallery(imgs, 0);
+      card.appendChild(ss);
+      ss.addEventListener('click', () => {
+        openGallery(list.map((src, i) => ({ src, alt: `${alt} — ${i + 1}` })), si);
       });
     });
 
