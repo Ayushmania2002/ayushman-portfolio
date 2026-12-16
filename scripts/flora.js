@@ -1,13 +1,17 @@
 /* ════════════════════════════════════════
-   FLORA — illustrated botanical lettering
-   "Ayushman" → pea vine weaving through the letters:
-                pinnate leaves, stipules, tendrils, pea flowers,
+   FLORA — illustrated botanical lettering (flat, outline-free)
+   "Ayushman" → slender pea vine weaving through the letters:
+                pinnate leaves, tendrils, blooming pea flowers,
                 pods, roots with N-fixing nodules
-   "Mallick"  → rice tillers: twisted blades, culms,
-                drooping panicles with golden spikelets
-   Hover  → Ayushman: nodules glow + Rhizobia drift out like fireflies
-            Mallick : grains glow + golden pollen sparks
-   Click  → regrow the whole garden
+   "Mallick"  → rice tillers (mostly behind the letters) with
+                drooping golden panicles
+   Always   → leaves, flowers, pods and rice sway gently
+   Hover    → only the parts near the cursor glow; glowing Rhizobia
+              (Ayushman) / pollen sparks (Mallick) drift up from there
+   Press / drag a plant part → it stretches toward the cursor; on release
+              it is "plucked": bits fly to the cursor and swirl there,
+              leaves flutter down, then everything fades
+   Click the lettering → regrow
 ════════════════════════════════════════ */
 (function initFlora() {
   const h1    = document.querySelector('.hero-name');
@@ -17,9 +21,10 @@
 
   const NS = 'http://www.w3.org/2000/svg';
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const START = 650;
+  const START = 600;
   let ANIM = !reduce, buildN = 0, uid = 0;
   const nid = () => `fl${buildN}_${uid++}`;
+  const rnd = Math.random;
 
   /* ───────── helpers ───────── */
   function rng(seed) {
@@ -53,7 +58,6 @@
   const meas = el('svg', { width: 0, height: 0, 'aria-hidden': 'true', style: 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none' });
   document.body.appendChild(meas);
 
-  /* sample a smooth centreline → points with normals */
   function line(pts) {
     const d = smoothPath(pts);
     const p = el('path', { d }, meas);
@@ -82,7 +86,6 @@
 
   /* ───────── animation primitives ───────── */
   const EASE = 'cubic-bezier(.45,.05,.25,1)';
-  /* group whose contents "draw on" along a centreline; mask is bbox-sized and removed when done */
   function growG(par, svg, ln, width, delay, dur) {
     const g = el('g', {}, par);
     if (!ANIM) return g;
@@ -99,12 +102,12 @@
     an.onfinish = () => { g.removeAttribute('mask'); m.remove(); };
     return g;
   }
-  function pop(g, delay, dur = 600, from = 'scale(0) rotate(-20deg)') {
+  function pop(g, delay, dur = 650, from = 'scale(0) rotate(-25deg)') {
     if (!ANIM) return;
     g.style.transformOrigin = '0 0';
     g.animate([
       { transform: from, opacity: 0 },
-      { transform: 'scale(1.06) rotate(0deg)', opacity: 1, offset: .7 },
+      { transform: 'scale(1.08) rotate(0deg)', opacity: 1, offset: .7 },
       { transform: 'scale(1) rotate(0deg)', opacity: 1 },
     ], { duration: dur, delay, easing: 'cubic-bezier(.2,.75,.3,1)', fill: 'both' });
   }
@@ -119,7 +122,7 @@
     p.animate([{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: dur, delay, easing: EASE, fill: 'both' });
   }
 
-  /* ───────── measuring the word ───────── */
+  /* ───────── measuring ───────── */
   function measure(span) {
     const probe = document.createElement('i');
     probe.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
@@ -129,67 +132,77 @@
     probe.remove();
     const cs = getComputedStyle(span);
     const F = parseFloat(cs.fontSize);
-    const ctx = document.createElement('canvas').getContext('2d');
-    ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-    if ('letterSpacing' in ctx) ctx.letterSpacing = cs.letterSpacing;
     const rg = document.createRange();
     rg.selectNodeContents(span.firstChild);
-    const tr = rg.getBoundingClientRect();
-    const W = tr.width || ctx.measureText(span.firstChild.textContent.trim()).width;
+    const W = rg.getBoundingClientRect().width || sr.width;
+    const ctx = document.createElement('canvas').getContext('2d');
+    ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
     const cap = ctx.measureText('H').actualBoundingBoxAscent || F * .72;
     return { W, F, baseline, cap };
   }
 
-  /* ───────── layers: back (behind letters) + front ───────── */
-  function layers(span, F) {
+  /* ───────── gradients shared by every svg ───────── */
+  function addDefs(svg) {
+    svg.defs = el('defs', {}, svg);
+    const g = (key, type, stops, attrs = {}) => {
+      const id = nid();
+      const gr = el(type, Object.assign({ id }, attrs), svg.defs);
+      stops.forEach(([o, c, a]) => el('stop', { offset: o, style: `stop-color:${c};stop-opacity:${a ?? 1}` }, gr));
+      svg.ids[key] = id;
+    };
+    svg.ids = {};
+    g('nod', 'radialGradient', [[0, 'var(--fl-nod-hi)'], [.6, 'var(--fl-nod)'], [1, 'var(--fl-nod-s)']], { cx: .36, cy: .32, r: .75 });
+    g('petal', 'radialGradient', [[0, 'var(--fl-petal-c)'], [.5, 'var(--fl-petal-m)'], [1, 'var(--fl-petal)']], { cx: .42, cy: .95, r: 1 });
+    g('grain', 'linearGradient', [[0, 'var(--fl-grain-hi)'], [.55, 'var(--fl-grain)'], [1, 'var(--fl-grain-lo)']], { x1: 0, y1: 0, x2: 0, y2: 1 });
+    g('pod', 'linearGradient', [[0, 'var(--fl-pod-hi)'], [1, 'var(--fl-pod)']], { x1: 0, y1: 0, x2: 1, y2: 1 });
+    g('glow', 'radialGradient', [[0, 'var(--fl-glow)', 1], [.3, 'var(--fl-glow)', .55], [1, 'var(--fl-glow)', 0]]);
+    g('spark', 'radialGradient', [[0, 'var(--fl-spark)', 1], [.35, 'var(--fl-spark)', .5], [1, 'var(--fl-spark)', 0]]);
+    return svg;
+  }
+  const url = (svg, k) => `url(#${svg.ids[k]})`;
+  const ownSvg = (n) => n.ownerSVGElement || n;
+
+  function layers(span, F, extra) {
     span.querySelectorAll('.flora').forEach((n) => n.remove());
     const mk = (cls) => {
-      const svg = el('svg', { class: `flora ${cls}`, 'aria-hidden': 'true', focusable: 'false', style: `--k:${(F / 130).toFixed(3)}` });
-      svg.defs = el('defs', {}, svg);
-      const g = (id, type, stops, attrs = {}) => {
-        const gr = el(type, Object.assign({ id }, attrs), svg.defs);
-        stops.forEach(([o, c]) => el('stop', { offset: o, style: `stop-color:${c}` }, gr));
-      };
-      svg.ids = { nod: nid(), petal: nid(), glow: nid(), grain: nid(), spark: nid(), pod: nid() };
-      g(svg.ids.nod, 'radialGradient', [[0, 'var(--fl-nod-hi)'], [.55, 'var(--fl-nod)'], [1, 'var(--fl-nod-s)']], { cx: .38, cy: .34, r: .7 });
-      g(svg.ids.petal, 'radialGradient', [[0, 'var(--fl-petal-c)'], [.45, 'var(--fl-petal-m)'], [1, 'var(--fl-petal)']], { cx: .42, cy: .9, r: .95 });
-      g(svg.ids.grain, 'linearGradient', [[0, 'var(--fl-grain-hi)'], [.55, 'var(--fl-grain)'], [1, 'var(--fl-grain-lo)']], { x1: 0, y1: 0, x2: 0, y2: 1 });
-      g(svg.ids.pod, 'linearGradient', [[0, 'var(--fl-pod-hi)'], [1, 'var(--fl-pod)']], { x1: 0, y1: 0, x2: 1, y2: 1 });
-      const glow = el('radialGradient', { id: svg.ids.glow }, svg.defs);
-      el('stop', { offset: 0, style: 'stop-color:var(--fl-glow);stop-opacity:.95' }, glow);
-      el('stop', { offset: .35, style: 'stop-color:var(--fl-glow);stop-opacity:.35' }, glow);
-      el('stop', { offset: 1, style: 'stop-color:var(--fl-glow);stop-opacity:0' }, glow);
-      const sp = el('radialGradient', { id: svg.ids.spark }, svg.defs);
-      el('stop', { offset: 0, style: 'stop-color:var(--fl-spark);stop-opacity:1' }, sp);
-      el('stop', { offset: .4, style: 'stop-color:var(--fl-spark);stop-opacity:.4' }, sp);
-      el('stop', { offset: 1, style: 'stop-color:var(--fl-spark);stop-opacity:0' }, sp);
+      const svg = el('svg', { class: `flora ${cls} ${extra}`, 'aria-hidden': 'true', focusable: 'false', style: `--k:${(F / 130).toFixed(3)}` });
+      addDefs(svg);
       span.appendChild(svg);
       return svg;
     };
     return { back: mk('flora--back'), front: mk('flora--front') };
   }
-  const url = (svg, k) => `url(#${svg.ids[k]})`;
 
-  /* ═════════════════ LEGUME PARTS ═════════════════ */
-  function leaflet(par, x, y, rot, s) {
+  /* an interactive, swaying "part": translate → sway → hit (stretch) → art */
+  function part(par, x, y, rot, kind, store, swayAmp = 1) {
     const g = el('g', { transform: `translate(${f(x)},${f(y)}) rotate(${f(rot)})` }, par);
-    const outline = `M0,0 C${f(s * .16)},${f(-s * .46)} ${f(s * .8)},${f(-s * .47)} ${f(s)},0 C${f(s * .8)},${f(s * .47)} ${f(s * .16)},${f(s * .46)} 0,0Z`;
-    el('path', { d: outline, class: 'fl-leaf' }, g);
-    el('path', { d: `M0,0 C${f(s * .16)},${f(-s * .46)} ${f(s * .8)},${f(-s * .47)} ${f(s)},0 C${f(s * .6)},${f(-s * .05)} ${f(s * .3)},${f(-s * .03)} 0,0Z`, class: 'fl-leaf-hi' }, g);
-    let v = `M${f(s * .05)},0 Q${f(s * .5)},${f(-s * .03)} ${f(s * .93)},0`;
-    [.26, .46, .66].forEach((k) => {
-      const e = .3 * (1.05 - k * .55);
-      v += ` M${f(s * k)},${f(-s * .015)} Q${f(s * (k + .1))},${f(-s * .1)} ${f(s * (k + .2))},${f(-s * e)}`;
-      v += ` M${f(s * k)},${f(s * .005)} Q${f(s * (k + .1))},${f(s * .1)} ${f(s * (k + .2))},${f(s * e)}`;
+    const sw = el('g', { class: 'fl-sway-i' }, g);
+    sw.style.animationDelay = `${(-rnd() * 6).toFixed(2)}s`;
+    sw.style.animationDuration = `${(4.2 + rnd() * 2.6).toFixed(2)}s`;
+    if (swayAmp !== 1) sw.style.setProperty('--amp', `${swayAmp * 3}deg`);
+    const hit = el('g', { class: 'fl-hit', 'data-kind': kind }, sw);
+    if (store) store.push({ x, y, el: hit, kind });
+    return el('g', {}, hit);
+  }
+
+  /* ═════════════════ SHAPES (flat, no outlines) ═════════════════ */
+  function leafletShape(par, s, rot = 0, x = 0, y = 0) {
+    const g = el('g', { transform: `translate(${f(x)},${f(y)}) rotate(${f(rot)})` }, par);
+    el('path', { d: `M0,0 C${f(s * .18)},${f(-s * .44)} ${f(s * .78)},${f(-s * .46)} ${f(s)},0 C${f(s * .78)},${f(s * .46)} ${f(s * .18)},${f(s * .44)} 0,0Z`, class: 'fl-leaf' }, g);
+    el('path', { d: `M0,0 C${f(s * .18)},${f(-s * .44)} ${f(s * .78)},${f(-s * .46)} ${f(s)},0 C${f(s * .6)},${f(-s * .04)} ${f(s * .3)},${f(-s * .02)} 0,0Z`, class: 'fl-leaf-hi' }, g);
+    let v = `M${f(s * .06)},0 Q${f(s * .5)},${f(-s * .02)} ${f(s * .9)},0`;
+    [.3, .52].forEach((k) => {
+      const e = .26 * (1.05 - k * .5);
+      v += ` M${f(s * k)},0 Q${f(s * (k + .1))},${f(-s * .08)} ${f(s * (k + .2))},${f(-s * e)}`;
+      v += ` M${f(s * k)},0 Q${f(s * (k + .1))},${f(s * .08)} ${f(s * (k + .2))},${f(s * e)}`;
     });
     el('path', { d: v, class: 'fl-vein' }, g);
-    el('path', { d: outline, class: 'fl-ink' }, g);
     return g;
   }
 
   function coilPath(x, y, head, dir, s, r) {
     const pts = [[x, y]];
-    const n = 46, turns = 1.5 + r() * 1;
+    const n = 46, turns = 1.4 + r() * .9;
     let px = x, py = y, h = head;
     for (let i = 1; i <= n; i++) {
       const t = i / n;
@@ -201,231 +214,219 @@
     return smoothPath(pts);
   }
 
-  function peaLeaf(par, x, y, ang, s, delay, r) {
-    const g = el('g', { transform: `translate(${f(x)},${f(y)}) rotate(${f(ang)})` }, par);
-    const gi = el('g', {}, g);
-    leaflet(gi, 0, 0, -122 + r() * 10, s * .5);           // stipules
-    leaflet(gi, 0, 0, 122 - r() * 10, s * .5);
-    el('path', { d: `M0,0 Q${f(s * .9)},${f(-s * .14)} ${f(s * 1.72)},${f(-s * .06)}`, class: 'fl-petiole' }, gi);
-    const pairs = r() > .45 ? [[.52, 64], [1.12, 54]] : [[.7, 58]];
-    pairs.forEach(([k, a]) => {
-      const px = s * k, py = -s * .1;
-      leaflet(gi, px, py, -a - r() * 10, s * (.68 + r() * .1));
-      leaflet(gi, px, py, a + r() * 10, s * (.68 + r() * .1));
-    });
-    el('path', { d: coilPath(s * 1.72, -s * .06, rad(-12), r() > .5 ? 1 : -1, s * 1.1, r), class: 'fl-tendril' }, gi);
-    pop(gi, delay, 700, 'scale(0) rotate(-35deg)');
-  }
-
-  function peaFlower(par, x, y, rot, z, delay) {
-    const g = el('g', { transform: `translate(${f(x)},${f(y)}) rotate(${f(rot)})` }, par);
-    const gi = el('g', {}, g);
-    const P = (str) => str.replace(/-?\d*\.?\d+/g, (n) => f(parseFloat(n) * z));
-    const std = P('M.3,0 C-.28,-.1 -.2,-1.08 .3,-1.04 C.36,-.95 .42,-.95 .48,-1.04 C1,-1.08 1.02,-.1 .46,0Z');
-    const svg = par.ownerSVGElement || par;
-    el('path', { d: std, class: 'fl-petal', fill: url(svg, 'petal') }, gi);
-    el('path', { d: P('M.38,-.06 L.08,-.62 M.38,-.06 L.22,-.9 M.38,-.06 L.4,-.96 M.38,-.06 L.58,-.92 M.38,-.06 L.74,-.66'), class: 'fl-pvein' }, gi);
-    el('path', { d: std, class: 'fl-ink' }, gi);
-    const wing = P('M.16,-.05 C.44,-.46 .96,-.44 1.04,-.14 C.94,.08 .5,.12 .16,-.05Z');
-    el('path', { d: wing, class: 'fl-petal-w' }, gi);
-    el('path', { d: wing, class: 'fl-ink' }, gi);
-    const keel = P('M.2,.02 C.55,.09 .9,.02 1.08,-.1 C.94,.16 .5,.22 .2,.09Z');
-    el('path', { d: keel, class: 'fl-keel' }, gi);
-    el('path', { d: keel, class: 'fl-ink' }, gi);
-    const calyx = P('M-.04,-.1 L.3,-.17 L.2,-.05 L.36,.01 L.2,.07 L.32,.14 L-.04,.1Z');
-    el('path', { d: calyx, class: 'fl-leaf' }, gi);
-    el('path', { d: calyx, class: 'fl-ink' }, gi);
-    pop(gi, delay, 800, 'scale(0) rotate(-60deg)');
-  }
-
-  function flowerCluster(par, x, y, up, F, delay, r) {
-    const len = F * (.22 + r() * .1);
-    const dir = r() > .5 ? 1 : -1;
-    const ex = x + dir * len * .45, ey = y + up * len;
-    const ped = el('path', { d: `M${f(x)},${f(y)} Q${f(x + dir * len * .05)},${f(y + up * len * .7)} ${f(ex)},${f(ey)}`, class: 'fl-petiole fl-thin' }, par);
-    drawStroke(ped, delay, 400);
-    peaFlower(par, ex, ey, (up < 0 ? -20 : 160) + dir * 25, F * .13, delay + 300);
-    if (r() > .35) peaFlower(par, ex - dir * F * .05, ey - up * F * .05, (up < 0 ? 15 : 200) - dir * 30, F * .1, delay + 480);
-  }
-
-  function pod(par, x, y, ang, F, delay, r) {
-    const svg = par.ownerSVGElement || par;
-    const g = el('g', { transform: `translate(${f(x)},${f(y)}) rotate(${f(ang)})` }, par);
-    const gi = el('g', {}, g);
-    const Lp = F * (.42 + r() * .12), bend = (r() > .5 ? 1 : -1) * F * .07;
-    el('path', { d: `M0,0 Q${f(F * .02)},${f(F * .04)} 0,${f(F * .07)}`, class: 'fl-petiole fl-thin' }, gi);
-    const ln = line([[0, F * .07], [bend * .5, F * .07 + Lp * .35], [bend, F * .07 + Lp * .7], [bend * .6, F * .07 + Lp]]);
-    const w = (t) => F * .105 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.02)), .55) + F * .006;
-    el('path', { d: ribbon(ln, w), fill: url(svg, 'pod'), class: 'fl-pod' }, gi);
-    [.2, .38, .56, .74].forEach((t) => {
-      const q = ln.at(t);
-      el('circle', { cx: f(q.x + q.nx * F * .008), cy: f(q.y + q.ny * F * .008), r: f(F * .032), class: 'fl-pea' }, gi);
-    });
-    const { l } = sides(ln, (t) => w(t) * .92);
-    el('path', { d: smoothPath(l), class: 'fl-seam' }, gi);
-    el('path', { d: ribbon(ln, w), class: 'fl-ink' }, gi);
-    const tip = ln.at(1);
-    el('path', { d: `M${f(tip.x)},${f(tip.y)} q${f(F * .02)},${f(F * .03)} ${f(F * .04)},${f(F * .01)}`, class: 'fl-petiole fl-thin' }, gi);
-    pop(gi, delay, 900, 'scale(.2,0)');
-  }
-
-  function nodule(par, x, y, F, r, store, delay) {
-    const svg = par.ownerSVGElement || par;
-    const g = el('g', { transform: `translate(${f(x)},${f(y)})` }, par);
-    const gi = el('g', { class: 'fl-nod-g' }, g);
-    const lobes = 1 + Math.floor(r() * 3);
+  function noduleShape(par, rr, r, svg) {
+    const lobes = 1 + Math.floor(r() * 2);
     for (let i = 0; i < lobes; i++) {
-      const rr = F * (.02 + r() * .015);
-      const ox = (r() - .5) * F * .035, oy = (r() - .5) * F * .03;
-      el('ellipse', { cx: f(ox), cy: f(oy), rx: f(rr * 1.18), ry: f(rr), transform: `rotate(${f(r() * 180)} ${f(ox)} ${f(oy)})`, fill: url(svg, 'nod'), class: 'fl-nodule' }, gi);
-      for (let k = 0; k < 2; k++) el('circle', { cx: f(ox + (r() - .5) * rr), cy: f(oy + (r() - .2) * rr * .8), r: f(rr * .09), class: 'fl-lenticel' }, gi);
-      el('ellipse', { cx: f(ox - rr * .35), cy: f(oy - rr * .4), rx: f(rr * .35), ry: f(rr * .2), class: 'fl-nod-shine' }, gi);
+      const s = rr * (i ? .75 : 1);
+      const ox = i ? (r() - .5) * rr * 1.5 : 0, oy = i ? rr * (.5 + r() * .4) : 0;
+      el('ellipse', { cx: f(ox), cy: f(oy), rx: f(s * 1.2), ry: f(s), transform: `rotate(${f(r() * 60 - 30)} ${f(ox)} ${f(oy)})`, fill: url(svg, 'nod') }, par);
+      el('circle', { cx: f(ox + s * .3), cy: f(oy + s * .25), r: f(s * .09), class: 'fl-lenticel' }, par);
+      el('circle', { cx: f(ox - s * .2), cy: f(oy + s * .4), r: f(s * .07), class: 'fl-lenticel' }, par);
+      el('ellipse', { cx: f(ox - s * .4), cy: f(oy - s * .38), rx: f(s * .38), ry: f(s * .2), class: 'fl-shine' }, par);
     }
-    store.push([x, y]);
-    pop(gi, delay, 700, 'scale(0)');
   }
 
-  function rootSystem(par, x, y, F, delay, r, store, scale = 1) {
-    const svg = par.ownerSVGElement || par;
-    const depth = F * (.26 + r() * .14) * scale;
-    const pts = [[x, y]];
-    for (let i = 1; i <= 5; i++) pts.push([x + (r() - .5) * F * .07, y + depth * i / 5]);
-    const ln = line(pts);
-    const w = (t) => F * .02 * scale * (1 - t) + F * .002;
-    const mainG = growG(par, svg, ln, F * .05, delay, 700);
-    el('path', { d: ribbon(ln, w), class: 'fl-root' }, mainG);
-    el('path', { d: ribbon(ln, w), class: 'fl-ink fl-ink-soft' }, mainG);
+  function grainShape(par, gz, svg, awn) {
+    el('path', { d: `M0,0 L${f(gz * .18)},0`, class: 'fl-pedicel' }, par);
+    el('path', { d: `M${f(gz * .16)},0 C${f(gz * .28)},${f(-gz * .38)} ${f(gz * .86)},${f(-gz * .4)} ${f(gz * 1.1)},0 C${f(gz * .86)},${f(gz * .4)} ${f(gz * .28)},${f(gz * .38)} ${f(gz * .16)},0Z`, fill: url(svg, 'grain') }, par);
+    el('path', { d: `M${f(gz * .26)},${f(-gz * .03)} C${f(gz * .5)},${f(-gz * .12)} ${f(gz * .8)},${f(-gz * .12)} ${f(gz * 1.04)},0`, class: 'fl-ridge' }, par);
+    if (awn) el('path', { d: `M${f(gz * 1.1)},0 q${f(gz * .3)},${f(-gz * .05)} ${f(gz * .6)},${f(-gz * .22)}`, class: 'fl-awn' }, par);
+  }
 
-    // root hairs
+  function podShape(par, F, svg, r, len) {
+    const Lp = len, bend = (r() > .5 ? 1 : -1) * F * .06;
+    const ln = line([[0, 0], [bend * .5, Lp * .35], [bend, Lp * .7], [bend * .6, Lp]]);
+    const w = (t) => F * .13 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.02)), .55) + F * .006;
+    el('path', { d: ribbon(ln, w), fill: url(svg, 'pod') }, par);
+    [.2, .4, .6, .78].forEach((t) => {
+      const q = ln.at(t);
+      el('circle', { cx: f(q.x + q.nx * F * .01), cy: f(q.y + q.ny * F * .01), r: f(F * .04), class: 'fl-pea' }, par);
+    });
+    const { l } = sides(ln, (t) => w(t) * .8);
+    el('path', { d: smoothPath(l), class: 'fl-seam' }, par);
+    const tip = ln.at(1);
+    el('path', { d: `M${f(tip.x)},${f(tip.y)} q${f(F * .02)},${f(F * .035)} ${f(F * .045)},${f(F * .012)}`, class: 'fl-petiole fl-thin' }, par);
+    return ln;
+  }
+
+  const P = (str, z) => str.replace(/-?\d*\.?\d+/g, (n) => f(parseFloat(n) * z));
+  const STD = 'M.3,0 C-.3,-.1 -.24,-1.1 .3,-1.06 C.36,-.96 .42,-.96 .48,-1.06 C1.04,-1.1 1.06,-.1 .46,0Z';
+
+  /* ═════════════════ LEGUME ═════════════════ */
+  function peaLeaf(par, x, y, ang, s, delay, r, store) {
+    const gi = part(par, x, y, ang, 'leaf', store);
+    // stipules
+    const st = el('g', {}, gi);
+    leafletShape(st, s * .46, -125 + r() * 10);
+    leafletShape(st, s * .46, 125 - r() * 10);
+    pop(st, delay, 600);
+    const rach = el('path', { d: `M0,0 Q${f(s * .85)},${f(-s * .12)} ${f(s * 1.6)},${f(-s * .05)}`, class: 'fl-petiole' }, gi);
+    drawStroke(rach, delay + 80, 500);
+    const pairs = r() > .5 ? [[.55, 62], [1.12, 52]] : [[.8, 58]];
+    pairs.forEach(([k, a], i) => {
+      const lg = el('g', { transform: `translate(${f(s * k)},${f(-s * .09)})` }, gi);
+      const l1 = el('g', {}, lg), l2 = el('g', {}, lg);
+      leafletShape(l1, s * (.7 + r() * .1), -a - r() * 8);
+      leafletShape(l2, s * (.7 + r() * .1), a + r() * 8);
+      pop(l1, delay + 260 + i * 160, 700, 'scale(0) rotate(40deg)');
+      pop(l2, delay + 330 + i * 160, 700, 'scale(0) rotate(-40deg)');
+    });
+    const td = el('path', { d: coilPath(s * 1.6, -s * .05, rad(-10), r() > .5 ? 1 : -1, s * 1.1, r), class: 'fl-tendril' }, gi);
+    drawStroke(td, delay + 600, 700);
+  }
+
+  function peaFlower(par, x, y, rot, z, delay, store) {
+    const gi = part(par, x, y, rot, 'flower', store, 1.4);
+    const svg = ownSvg(par);
+    const calyx = el('path', { d: P('M-.04,-.1 L.3,-.18 L.2,-.05 L.38,.01 L.2,.07 L.32,.15 L-.04,.1Z', z), class: 'fl-leaf' }, gi);
+    pop(calyx, delay, 400, 'scale(0)');
+    const std = el('g', {}, gi);
+    el('path', { d: P(STD, z), fill: url(svg, 'petal') }, std);
+    el('path', { d: P('M.38,-.08 L.1,-.6 M.38,-.08 L.24,-.88 M.38,-.08 L.4,-.94 M.38,-.08 L.56,-.9 M.38,-.08 L.72,-.64', z), class: 'fl-pvein' }, std);
+    std.style.transformOrigin = `${f(z * .38)}px 0px`;
+    if (ANIM) std.animate([
+      { transform: 'scale(.05,.05) rotate(-50deg)', opacity: 0 },
+      { transform: 'scale(.7,.35) rotate(-10deg)', opacity: 1, offset: .35 },
+      { transform: 'scale(1.06,1.08) rotate(3deg)', opacity: 1, offset: .75 },
+      { transform: 'scale(1,1) rotate(0deg)', opacity: 1 },
+    ], { duration: 1100, delay: delay + 150, easing: 'cubic-bezier(.25,.8,.3,1)', fill: 'both' });
+    const wing = el('path', { d: P('M.16,-.05 C.44,-.48 .98,-.46 1.06,-.14 C.96,.08 .5,.12 .16,-.05Z', z), class: 'fl-petal-w' }, gi);
+    pop(wing, delay + 500, 700, 'scale(0) rotate(-40deg)');
+    const keel = el('path', { d: P('M.2,.02 C.55,.09 .92,.02 1.1,-.1 C.96,.16 .5,.22 .2,.09Z', z), class: 'fl-keel' }, gi);
+    pop(keel, delay + 650, 600, 'scale(0)');
+  }
+
+  function flowerCluster(par, x, y, F, delay, r, store) {
+    const len = F * (.24 + r() * .12);
+    const dir = r() > .5 ? 1 : -1;
+    const ex = x + dir * len * .45, ey = y - len;
+    const ped = el('path', { d: `M${f(x)},${f(y)} Q${f(x + dir * len * .05)},${f(y - len * .7)} ${f(ex)},${f(ey)}`, class: 'fl-petiole fl-thin' }, par);
+    drawStroke(ped, delay, 450);
+    peaFlower(par, ex, ey, -20 + dir * 25, F * .19, delay + 380, store);
+    if (r() > .4) peaFlower(par, ex - dir * F * .07, ey + F * .07, 15 - dir * 35, F * .14, delay + 650, store);
+  }
+
+  function pod(par, x, y, ang, F, delay, r, store) {
+    const svg = ownSvg(par);
+    const gi = part(par, x, y, ang, 'pod', store, .8);
+    el('path', { d: `M0,0 Q${f(F * .02)},${f(F * .04)} 0,${f(F * .08)}`, class: 'fl-petiole fl-thin' }, gi);
+    const pg = el('g', { transform: `translate(0,${f(F * .08)})` }, gi);
+    const inner = el('g', {}, pg);
+    podShape(inner, F, svg, r, F * (.55 + r() * .12));
+    pop(inner, delay, 1000, 'scale(.25,0)');
+  }
+
+  function rootSystem(par, x, y, F, delay, r, store) {
+    const svg = ownSvg(par);
+    const depth = F * (.24 + r() * .1);
+    const pts = [[x, y]];
+    for (let i = 1; i <= 4; i++) pts.push([x + (r() - .5) * F * .06, y + depth * i / 4]);
+    const ln = line(pts);
+    const mg = growG(par, svg, ln, F * .04, delay, 700);
+    el('path', { d: ribbon(ln, (t) => F * .012 * (1 - t) + F * .0025), class: 'fl-root' }, mg);
     let hairs = '';
-    for (let i = 0; i < 16; i++) {
-      const q = ln.at(.15 + r() * .8), s = r() > .5 ? 1 : -1, hl = F * (.012 + r() * .016);
+    for (let i = 0; i < 8; i++) {
+      const q = ln.at(.2 + r() * .7), s = r() > .5 ? 1 : -1, hl = F * (.012 + r() * .014);
       hairs += `M${f(q.x)},${f(q.y)} l${f(q.nx * s * hl + hl * .3)},${f(q.ny * s * hl + hl * .4)} `;
     }
     fade(el('path', { d: hairs, class: 'fl-hair' }, par), delay + 600, 700);
 
-    // lateral roots + nodules
-    const tips = [];
-    [.32, .55, .78].forEach((t, i) => {
-      if (r() < .25) return;
-      const q = ln.at(t), dir = i % 2 ? 1 : -1, len = F * (.08 + r() * .07) * scale;
-      const lpts = [[q.x, q.y], [q.x + dir * len * .5, q.y + len * .15], [q.x + dir * len, q.y + len * .45]];
-      const lln = line(lpts);
-      const lg = growG(par, svg, lln, F * .03, delay + 380 + i * 90, 420);
-      el('path', { d: ribbon(lln, (tt) => F * .009 * (1 - tt) + F * .0015), class: 'fl-root' }, lg);
-      tips.push(lln.at(.85 + r() * .15), lln.at(.45));
+    const spots = [];
+    const q1 = ln.at(.5), dir = r() > .5 ? 1 : -1, len = F * (.09 + r() * .05);
+    const lln = line([[q1.x, q1.y], [q1.x + dir * len * .5, q1.y + len * .15], [q1.x + dir * len, q1.y + len * .45]]);
+    const lg = growG(par, svg, lln, F * .03, delay + 400, 420);
+    el('path', { d: ribbon(lln, (tt) => F * .007 * (1 - tt) + F * .002), class: 'fl-root' }, lg);
+    spots.push(lln.at(1), ln.at(.88), ln.at(.3));
+    spots.forEach((q, i) => {
+      if (i === 2 && r() > .5) return;
+      const gi = part(par, q.x, q.y, 0, 'nodule', store, .5);
+      noduleShape(gi, F * (.032 + r() * .014), r, svg);
+      pop(gi, delay + 800 + i * 180, 800, 'scale(0)');
     });
-    tips.push(ln.at(.92), ln.at(.6));
-    tips.forEach((q, i) => { if (r() > .2) nodule(par, q.x, q.y, F * scale, r, store, delay + 800 + i * 110); });
   }
 
-  /* ═════════════════ BUILD: AYUSHMAN ═════════════════ */
   function buildLegume() {
     const { W, F, baseline, cap } = measure(first);
-    const L = layers(first, F);
+    const L = layers(first, F, 'flora--legume');
     const r = rng(20270115);
-    const top = baseline - cap, nodStore = [];
-    const VINE = 2600;
+    const top = baseline - cap, store = [];
+    const VINE = 3200;
 
     // weave intervals → front / back
     const cuts = [];
     let xx = -F, front = true;
-    while (xx < W + F) { const len = F * (.28 + r() * .5); cuts.push([xx, xx + len, front]); xx += len; front = !front; }
+    while (xx < W + F) { const len = F * (.35 + r() * .55); cuts.push([xx, xx + len, front]); xx += len; front = !front; }
     const isFront = (x) => (cuts.find((c) => x >= c[0] && x < c[1]) || [0, 0, true])[2];
     const clipId = nid();
     const cp = el('clipPath', { id: clipId }, L.front.defs);
     cuts.filter((c) => c[2]).forEach((c) => el('rect', { x: f(c[0]), y: f(-F * 2), width: f(c[1] - c[0]), height: f(F * 5) }, cp));
     const layerAt = (x) => (isFront(x) ? L.front : L.back);
 
-    function vine(pts, w0, w1, delay, dur) {
-      const ln = line(pts);
-      const w = (t) => w0 * (1 - t) + w1 * t;
-      const d = ribbon(ln, w);
-      const hi = smoothPath(ln.s.filter((_, i) => i % 2 === 0).map((q) => [q.x + q.nx * w(q.t) * .22, q.y + q.ny * w(q.t) * .22]));
-      [L.back, L.front].forEach((svg) => {
-        const g = growG(svg, svg, ln, w0 * 3, delay, dur);
-        if (svg === L.front) g.setAttribute('clip-path', `url(#${clipId})`);
-        el('path', { d, class: 'fl-stem' }, g);
-        el('path', { d: hi, class: 'fl-stem-hi' }, g);
-        el('path', { d, class: 'fl-ink' }, g);
-      });
-      return ln;
-    }
-
-    // main vine
-    const steps = Math.max(6, Math.round(W / (F * .62)));
-    const pts = [[-F * .34, baseline + F * .1], [-F * .16, baseline - cap * .15]];
+    // slender main vine
+    const steps = Math.max(5, Math.round(W / (F * .8)));
+    const pts = [[-F * .3, baseline + F * .08], [-F * .14, baseline - cap * .15]];
     for (let i = 0; i <= steps; i++) {
-      const up = i % 2 === 0;
-      pts.push([(i / steps) * W + (r() - .5) * F * .22,
-        up ? top + cap * (-.08 + r() * .28) : baseline - cap * (r() * .2) + F * .02]);
+      pts.push([(i / steps) * W + (r() - .5) * F * .2,
+        i % 2 === 0 ? top + cap * (-.05 + r() * .25) : baseline - cap * (r() * .15) + F * .02]);
     }
-    pts.push([W + F * .25, baseline - cap * .6], [W + F * .32, baseline - cap * .95]);
-    const main = vine(pts, F * .036, F * .012, START, VINE);
+    pts.push([W + F * .22, baseline - cap * .6], [W + F * .28, baseline - cap * .95]);
+    const main = line(pts);
+    const w = (t) => F * .016 * (1 - t) + F * .006 * t;
+    const d = ribbon(main, w);
+    const hi = smoothPath(main.s.filter((_, i) => i % 2 === 0).map((q) => [q.x + q.nx * w(q.t) * .2, q.y + q.ny * w(q.t) * .2]));
+    [L.back, L.front].forEach((svg) => {
+      const g = growG(svg, svg, main, F * .06, START, VINE);
+      if (svg === L.front) g.setAttribute('clip-path', `url(#${clipId})`);
+      el('path', { d, class: 'fl-stem' }, g);
+      el('path', { d: hi, class: 'fl-stem-hi' }, g);
+    });
     const tAt = (t) => START + t * VINE;
 
-    // secondary vine (thinner, opposite phase)
-    const pts2 = [];
-    const s2 = Math.max(3, Math.round(steps * .5));
-    const x0 = W * (.32 + r() * .1);
-    for (let i = 0; i <= s2; i++) {
-      pts2.push([x0 + (i / s2) * W * .5, i % 2 ? top + cap * (.05 + r() * .2) : baseline - cap * (.1 + r() * .2)]);
-    }
-    const sec = vine(pts2, F * .02, F * .008, START + VINE * .45, VINE * .6);
-
-    // terminal tendril curl at the vine tip
     const tipQ = main.at(1);
-    const curl = el('path', { d: coilPath(tipQ.x, tipQ.y, rad(tipQ.ang), -1, F * .35, r), class: 'fl-tendril fl-tendril--thick' }, L.front);
-    drawStroke(curl, START + VINE - 100, 700);
+    drawStroke(el('path', { d: coilPath(tipQ.x, tipQ.y, rad(tipQ.ang), -1, F * .4, r), class: 'fl-tendril' }, L.front), START + VINE - 100, 900);
 
-    // nodes along the main vine
-    const nodes = Math.round(main.L / (F * .32));
-    let side = 1;
+    // nodes — sparse, larger leaves
+    const nodes = Math.max(5, Math.round(main.L / (F * .58)));
+    let side = 1, flowers = 0;
     for (let i = 1; i < nodes; i++) {
-      const t = i / nodes + (r() - .5) * .015, q = main.at(t);
-      const par = layerAt(q.x);
+      const t = i / nodes + (r() - .5) * .02, q = main.at(t);
       side = -side;
       const roll = r();
-      if (roll < .62) peaLeaf(par, q.x, q.y, q.ang + side * (48 + r() * 30), F * (.17 + r() * .05), tAt(t) + 120, r);
-      else if (roll < .78 && q.y < baseline - cap * .45) flowerCluster(L.front, q.x, q.y, -1, F, tAt(t) + 150, r);
-      else {
-        const tp = el('path', { d: coilPath(q.x, q.y, rad(q.ang + side * 70), side, F * (.16 + r() * .1), r), class: 'fl-tendril' }, par);
-        drawStroke(tp, tAt(t) + 150, 600);
+      if (flowers < 4 && roll > .55 && q.y < baseline - cap * .5) {
+        flowerCluster(L.front, q.x, q.y, F, tAt(t) + 200, r, store); flowers++;
+      } else if (roll > .15) {
+        peaLeaf(layerAt(q.x), q.x, q.y, q.ang + side * (50 + r() * 28), F * (.25 + r() * .06), tAt(t) + 150, r, store);
+      } else {
+        drawStroke(el('path', { d: coilPath(q.x, q.y, rad(q.ang + side * 70), side, F * (.2 + r() * .1), r), class: 'fl-tendril' }, layerAt(q.x)), tAt(t) + 150, 700);
       }
     }
-    // a few leaves + flowers on the secondary vine
-    for (let i = 1; i < 5; i++) {
-      const t = i / 5, q = sec.at(t);
-      if (i === 2) flowerCluster(L.front, q.x, q.y, -1, F * .9, START + VINE * (.45 + .6 * t) + 150, r);
-      else peaLeaf(layerAt(q.x), q.x, q.y, q.ang + (i % 2 ? 60 : -60), F * .14, START + VINE * (.45 + .6 * t) + 100, r);
-    }
 
-    // troughs → roots + nodules, and some hanging pods
+    // troughs → roots/nodules (every other) + two pods
     const troughs = [];
     for (let i = 2; i < main.s.length - 2; i++) {
       const a = main.s[i - 2].y, b = main.s[i].y, c = main.s[i + 2].y;
       if (b >= a && b > c && b > baseline - cap * .35) { troughs.push(main.s[i]); i += 6; }
     }
+    let pods = 0;
     troughs.forEach((q, i) => {
-      if (q.x < -F * .2 || q.x > W + F * .2) return;
-      if (i % 3 === 1) pod(L.front, q.x + F * .04, q.y, -8 + r() * 16, F, tAt(q.t) + 300, r);
-      rootSystem(L.front, q.x, q.y + F * .01, F, tAt(q.t) + 200, r, nodStore);
-      if (r() > .55) rootSystem(L.front, q.x + F * .09, q.y, F, tAt(q.t) + 380, r, nodStore, .7);
+      if (q.x < -F * .1 || q.x > W + F * .1) return;
+      if (i % 2 === 0) rootSystem(L.front, q.x, q.y + F * .005, F, tAt(q.t) + 200, r, store);
+      else if (pods < 2) { pod(L.front, q.x + F * .03, q.y, -10 + r() * 20, F, tAt(q.t) + 300, r, store); pods++; }
     });
 
-    return { L, F, nodStore };
+    return { span: first, L, F, store, word: 'legume' };
   }
 
-  /* ═════════════════ RICE PARTS ═════════════════ */
+  /* ═════════════════ RICE ═════════════════ */
   function swayGroup(par, x, base, slow) {
     const g = el('g', { class: `fl-sway${slow ? ' fl-sway--slow' : ''}` }, par);
     g.style.transformOrigin = `${f(x)}px ${f(base)}px`;
-    g.style.animationDelay = `${(-Math.random() * 6).toFixed(2)}s`;
+    g.style.animationDelay = `${(-rnd() * 6).toFixed(2)}s`;
     return g;
   }
 
-  function blade(par, x, base, len, lean, dir, wmax, delay, r) {
-    const svg = par.ownerSVGElement || par;
+  function blade(par, x, base, len, lean, dir, wmax, delay, r, store) {
+    const svg = ownSvg(par);
     const droop = .25 + r() * .45;
     const pts = [[x, base],
       [x + lean * len * .25, base - len * .42],
@@ -435,144 +436,261 @@
     const ln = line(pts);
     const w = (t) => wmax * (.55 + .45 * Math.sin(Math.min(t / .3, 1) * Math.PI / 2)) * Math.pow(1 - t, .85) + .3;
     const sg = swayGroup(par, x, base);
-    const g = growG(sg, svg, ln, wmax * 2.6, delay, 1000);
+    const hit = el('g', { class: 'fl-hit', 'data-kind': 'blade' }, sg);
+    hit.style.transformOrigin = `${f(x)}px ${f(base)}px`;
+    const mid = ln.at(.6);
+    if (store) store.push({ x: mid.x, y: mid.y, el: hit, kind: 'blade', ox: x, oy: base });
+    const g = growG(hit, svg, ln, wmax * 2.6, delay, 1100);
     const tw = r() > .5 ? 1 : -1;
     el('path', { d: half(ln, w, tw), class: 'fl-blade' }, g);
     el('path', { d: half(ln, w, -tw), class: 'fl-blade-hi' }, g);
-    el('path', { d: smoothPath(ln.s.filter((_, i) => i % 3 === 0 && i < ln.s.length * .9).map((q) => [q.x, q.y])), class: 'fl-blade-vein' }, g);
-    el('path', { d: ribbon(ln, w), class: 'fl-ink' }, g);
-  }
-
-  function grain(par, x, y, rot, gz, delay, awn, store) {
-    const svg = par.ownerSVGElement || par;
-    const g = el('g', { transform: `translate(${f(x)},${f(y)}) rotate(${f(rot)})` }, par);
-    const gi = el('g', { class: 'fl-grain-g' }, g);
-    el('path', { d: `M0,0 L${f(gz * .18)},0`, class: 'fl-pedicel' }, gi);
-    const hull = `M${f(gz * .16)},0 C${f(gz * .28)},${f(-gz * .36)} ${f(gz * .86)},${f(-gz * .38)} ${f(gz * 1.08)},0 C${f(gz * .86)},${f(gz * .38)} ${f(gz * .28)},${f(gz * .36)} ${f(gz * .16)},0Z`;
-    el('path', { d: hull, fill: url(svg, 'grain'), class: 'fl-grain' }, gi);
-    el('path', { d: `M${f(gz * .24)},${f(-gz * .02)} C${f(gz * .5)},${f(-gz * .1)} ${f(gz * .8)},${f(-gz * .1)} ${f(gz * 1.04)},0`, class: 'fl-ridge' }, gi);
-    el('path', { d: hull, class: 'fl-ink' }, gi);
-    if (awn) el('path', { d: `M${f(gz * 1.08)},0 q${f(gz * .3)},${f(-gz * .05)} ${f(gz * .55)},${f(-gz * .2)}`, class: 'fl-awn' }, gi);
-    store.push([x, y]);
-    pop(gi, delay, 500, 'scale(0) rotate(30deg)');
   }
 
   function culmPanicle(par, x, base, h, dir, F, delay, r, store) {
-    const svg = par.ownerSVGElement || par;
+    const svg = ownSvg(par);
     const pts = [[x, base], [x + dir * F * .015, base - h * .5], [x + dir * F * .05, base - h * .9],
       [x + dir * h * .17, base - h * 1.04], [x + dir * h * .34, base - h * .95], [x + dir * h * .45, base - h * .74]];
     const ln = line(pts);
     const sg = swayGroup(par, x, base, true);
-    const DUR = 1300;
-    const w = (t) => (t < .6 ? F * .016 * (1 - t * .6) : F * .009 * (1 - (t - .6) * 1.6)) + .4;
+    const DUR = 1400;
+    const w = (t) => (t < .6 ? F * .014 * (1 - t * .6) : F * .008 * (1 - (t - .6) * 1.6)) + .4;
     const g = growG(sg, svg, ln, F * .04, delay, DUR);
     el('path', { d: ribbon(ln, w), class: 'fl-culm' }, g);
-    el('path', { d: ribbon(ln, w), class: 'fl-ink fl-ink-soft' }, g);
-    [.22, .44].forEach((t) => { const q = ln.at(t); el('path', { d: `M${f(q.x - q.nx * F * .012)},${f(q.y - q.ny * F * .012)} L${f(q.x + q.nx * F * .012)},${f(q.y + q.ny * F * .012)}`, class: 'fl-node' }, g); });
 
-    // flag leaf
-    blade(sg, x + dir * F * .01, base - h * .38, h * .62, -dir * .25, -dir, F * .045, delay + 300, r);
+    blade(sg, x + dir * F * .01, base - h * .38, h * .62, -dir * .25, -dir, F * .055, delay + 300, r, store);
 
-    // panicle branches + spikelets
-    const gz = F * .085;
-    for (let b = 0; b < 6; b++) {
-      const t = .62 + b * .07;
+    const gz = F * .11;
+    for (let b = 0; b < 4; b++) {
+      const t = .66 + b * .09;
       const q = ln.at(t), td = delay + DUR * t;
       const s = b % 2 ? 1 : -1;
-      const ba = q.ang + s * (28 + r() * 18) + 8 * dir;
-      const bl = F * (.08 + r() * .06);
+      const ba = q.ang + s * (30 + r() * 16) + 8 * dir;
+      const bl = F * (.1 + r() * .05);
       const ex = q.x + Math.cos(rad(ba)) * bl, ey = q.y + Math.sin(rad(ba)) * bl + F * .02;
-      const br = el('path', { d: `M${f(q.x)},${f(q.y)} Q${f((q.x + ex) / 2)},${f((q.y + ey) / 2 - F * .01)} ${f(ex)},${f(ey)}`, class: 'fl-pedicel fl-branch' }, sg);
-      drawStroke(br, td, 350);
-      const n = 2 + Math.floor(r() * 2);
-      for (let k = 0; k < n; k++) {
-        const kk = (k + 1) / (n + .3);
-        const gx = q.x + (ex - q.x) * kk, gy = q.y + (ey - q.y) * kk;
-        grain(sg, gx, gy, ba + (k % 2 ? 35 : -35), gz * (.85 + r() * .25), td + 250 + k * 90, r() > .6, store);
+      drawStroke(el('path', { d: `M${f(q.x)},${f(q.y)} Q${f((q.x + ex) / 2)},${f((q.y + ey) / 2 - F * .01)} ${f(ex)},${f(ey)}`, class: 'fl-pedicel' }, sg), td, 350);
+      for (let k = 0; k < 2; k++) {
+        const kk = (k + 1) / 2.2;
+        const gi = part(sg, q.x + (ex - q.x) * kk, q.y + (ey - q.y) * kk, ba + (k % 2 ? 35 : -35), 'grain', store, .6);
+        grainShape(gi, gz * (.9 + r() * .2), svg, r() > .55);
+        pop(gi, td + 260 + k * 120, 550, 'scale(0) rotate(30deg)');
       }
     }
     const tq = ln.at(1);
-    grain(sg, tq.x, tq.y, tq.ang + 5, gz, delay + DUR + 200, true, store);
+    const gi = part(sg, tq.x, tq.y, tq.ang + 5, 'grain', store, .6);
+    grainShape(gi, gz, svg, true);
+    pop(gi, delay + DUR + 200, 550, 'scale(0) rotate(30deg)');
   }
 
-  /* ═════════════════ BUILD: MALLICK ═════════════════ */
   function buildRice() {
     const { W, F, baseline, cap } = measure(last);
-    const L = layers(last, F);
+    const L = layers(last, F, 'flora--rice');
     const r = rng(20261215);
-    const T0 = START + 1100, grainStore = [];
+    const T0 = START + 1200, store = [];
     const by = baseline + F * .04;
 
-    // soil line + specks
     const soil = el('path', { d: `M${f(-F * .15)},${f(by)} C${f(W * .3)},${f(by + F * .03)} ${f(W * .7)},${f(by - F * .02)} ${f(W + F * .2)},${f(by + F * .01)}`, class: 'fl-soil' }, L.back);
     fade(soil, T0 - 400, 1200);
-    let specks = '';
-    for (let i = 0; i < 30; i++) specks += `M${f(r() * W)},${f(by + F * (.01 + r() * .05))} h.01 `;
-    fade(el('path', { d: specks, class: 'fl-speck' }, L.back), T0 - 200, 1200);
 
-    const clumps = Math.max(6, Math.round(W / (F * .38)));
+    const clumps = Math.max(4, Math.round(W / (F * .72)));
     for (let c = 0; c < clumps; c++) {
-      const cx = (c + .5) / clumps * W + (r() - .5) * F * .14;
-      const delay = T0 + (cx / W) * 1000;
-      const nb = 3 + Math.floor(r() * 2);
+      const cx = (c + .5) / clumps * W + (r() - .5) * F * .16;
+      const delay = T0 + (cx / W) * 1100;
+      const nb = 2 + Math.floor(r() * 2);
       for (let b = 0; b < nb; b++) {
-        const lean = (b - (nb - 1) / 2) * .3 + (r() - .5) * .2;
+        const lean = (b - (nb - 1) / 2) * .34 + (r() - .5) * .2;
         const dir = lean >= 0 ? 1 : -1;
-        const par = r() < .4 ? L.back : L.front;
-        blade(par, cx + (b - nb / 2) * F * .018, by, cap * (.5 + r() * .6), lean, dir, F * (.042 + r() * .014), delay + b * 80, r);
+        const par = r() < .8 ? L.back : L.front;
+        blade(par, cx + (b - nb / 2) * F * .02, by, cap * (.55 + r() * .55), lean, dir, F * (.055 + r() * .015), delay + b * 90, r, store);
       }
-      if (c % 2 === 0 || r() > .85) {
-        culmPanicle(L.front, cx, by, cap * (1.18 + r() * .3), r() > .5 ? 1 : -1, F, delay + 200, r, grainStore);
+      if (c % 2 === 0) {
+        culmPanicle(r() < .55 ? L.back : L.front, cx + F * .02, by, cap * (1.2 + r() * .25), r() > .5 ? 1 : -1, F, delay + 200, r, store);
       }
     }
-    return { L, F, grainStore };
+    return { span: last, L, F, store, word: 'rice' };
   }
 
-  /* ═════════════════ HOVER: fireflies & sparks ═════════════════ */
-  function particles(state, store, kind) {
-    if (reduce || !state || !store.length) return;
-    const svg = state.L.front, F = state.F;
-    const n = kind === 'bug' ? 18 : 16;
-    for (let i = 0; i < n; i++) {
-      const [sx, sy] = store[Math.floor(Math.random() * store.length)];
-      const g = el('g', { class: kind === 'bug' ? 'fl-bug' : 'fl-spark' }, svg);
-      el('circle', { r: f(F * (kind === 'bug' ? .1 : .06)), fill: url(svg, kind === 'bug' ? 'glow' : 'spark') }, g);
-      if (kind === 'bug') {
-        el('path', { d: `M${f(-F * .034)},0 q${f(-F * .015)},${f(-F * .014)} ${f(-F * .03)},0 t${f(-F * .03)},0`, class: 'fl-flagellum' }, g);
-        el('rect', { x: f(-F * .034), y: f(-F * .012), width: f(F * .068), height: f(F * .024), rx: f(F * .012), class: 'fl-rod' }, g);
-      } else {
-        el('circle', { r: f(F * .007), class: 'fl-pollen' }, g);
-      }
-      const frames = [];
-      let x = sx, y = sy, a = Math.random() * 360;
-      const hops = 5;
-      for (let k = 0; k <= hops; k++) {
-        const op = k === 0 || k === hops ? 0 : (k % 2 ? 1 : .45);
-        frames.push({ transform: `translate(${f(x)}px,${f(y)}px) rotate(${f(a)}deg)`, opacity: op });
-        x += (Math.random() - .5) * F * (kind === 'bug' ? .55 : .3);
-        y -= F * (kind === 'bug' ? .1 + Math.random() * .22 : .08 + Math.random() * .14);
-        a += (Math.random() - .5) * 120;
-      }
-      const anim = g.animate(frames, { duration: 2600 + Math.random() * 1800, delay: i * 70, easing: 'ease-in-out', fill: 'both' });
-      anim.onfinish = () => g.remove();
+  /* ═════════════════ FX OVERLAY (particles) ═════════════════ */
+  const fx = el('svg', { class: 'flora-fx', 'aria-hidden': 'true' });
+  document.body.appendChild(fx);
+  addDefs(fx);
+  const cursor = { x: -999, y: -999 };
+  window.addEventListener('pointermove', (e) => { cursor.x = e.clientX; cursor.y = e.clientY; }, { passive: true });
+
+  const live = [];
+  let raf = 0;
+  function tick(t) {
+    for (let i = live.length - 1; i >= 0; i--) {
+      if (!live[i].step(t)) { live[i].g.remove(); live.splice(i, 1); }
     }
+    raf = live.length ? requestAnimationFrame(tick) : 0;
+  }
+  function addLive(p) { live.push(p); if (!raf) raf = requestAnimationFrame(tick); }
+
+  function bitShape(g, type, k) {
+    const r = rnd;
+    if (type === 'leaf') leafletShape(g, 30 * k, 0, -15 * k, 0);
+    else if (type === 'nodule') noduleShape(g, 7 * k, r, fx);
+    else if (type === 'grain') grainShape(g, 15 * k, fx, r() > .5);
+    else if (type === 'pod') { const pg = el('g', { transform: `rotate(-90) translate(${f(-40 * k)},0)` }, g); podShape(pg, 75 * k, fx, r, 70 * k); }
+    else if (type === 'petal') el('path', { d: P(STD, 26 * k), fill: url(fx, 'petal'), transform: `translate(${f(-10 * k)},${f(12 * k)})` }, g);
+    else if (type === 'blade') el('path', { d: `M0,0 C${f(14 * k)},${f(-6 * k)} ${f(34 * k)},${f(-5 * k)} ${f(48 * k)},0 C${f(34 * k)},${f(4 * k)} ${f(14 * k)},${f(5 * k)} 0,0Z`, class: 'fl-blade-hi', transform: `translate(${f(-24 * k)},0)` }, g);
   }
 
+  // glowing Rhizobium (rod + flagellum) / pollen spark
+  function firefly(x, y, kind, k) {
+    const g = el('g', { class: kind === 'bug' ? 'fl-bug' : 'fl-spark' }, fx);
+    el('circle', { r: f((kind === 'bug' ? 30 : 18) * k), fill: url(fx, kind === 'bug' ? 'glow' : 'spark') }, g);
+    if (kind === 'bug') {
+      el('path', { d: `M${f(-8 * k)},0 q${f(-4 * k)},${f(-4 * k)} ${f(-8 * k)},0 t${f(-8 * k)},0`, class: 'fl-flagellum' }, g);
+      el('rect', { x: f(-8.5 * k), y: f(-3 * k), width: f(17 * k), height: f(6 * k), rx: f(3 * k), class: 'fl-rod' }, g);
+    } else el('circle', { r: f(2.6 * k), class: 'fl-pollen' }, g);
+    const born = performance.now(), life = 2200 + rnd() * 1600;
+    let vx = (rnd() - .5) * .05, vy = -(.03 + rnd() * .04), ang = rnd() * 360, px = x, py = y, last = born;
+    const ph = rnd() * 6;
+    addLive({ g, step(t) {
+      const age = t - born, dt = Math.min(40, t - last); last = t;
+      if (age > life) return false;
+      vx += (rnd() - .5) * .006 * dt; vx *= .97; vy += (rnd() - .55) * .002 * dt;
+      px += vx * dt; py += vy * dt; ang += vx * dt * 6;
+      const blink = .55 + .45 * Math.sin(age / 140 + ph);
+      const op = Math.min(1, age / 250, (life - age) / 500) * blink;
+      g.setAttribute('transform', `translate(${f(px)},${f(py)}) rotate(${f(ang)})`);
+      g.style.opacity = op.toFixed(2);
+      return true;
+    } });
+  }
+
+  // plucked bits: fly to the cursor and swirl there, then fade
+  function flyer(x, y, type, k) {
+    const g = el('g', { class: 'fl-flyer' }, fx);
+    const inner = el('g', {}, g);
+    bitShape(inner, type, k);
+    const born = performance.now(), life = 2600 + rnd() * 1200;
+    let px = x, py = y;
+    const a0 = rnd() * Math.PI * 2, orbit = (18 + rnd() * 26) * k, spin = (rnd() - .5) * .25, rot0 = rnd() * 360, sc = .8 + rnd() * .4;
+    addLive({ g, step(t) {
+      const age = t - born;
+      if (age > life) return false;
+      const a = a0 + age / 520;
+      const tx = cursor.x + Math.cos(a) * orbit, ty = cursor.y + Math.sin(a) * orbit * .7;
+      const ease = age < 120 ? .05 : .11;
+      px += (tx - px) * ease; py += (ty - py) * ease;
+      const op = Math.min(1, age / 150, (life - age) / 600);
+      g.setAttribute('transform', `translate(${f(px)},${f(py)}) rotate(${f(rot0 + age * spin)}) scale(${sc.toFixed(2)})`);
+      g.style.opacity = op.toFixed(2);
+      return true;
+    } });
+  }
+
+  // falling leaves / grains: flutter down with gravity
+  function faller(x, y, type, k) {
+    const g = el('g', { class: 'fl-faller' }, fx);
+    bitShape(el('g', {}, g), type, k);
+    const born = performance.now(), life = 2600 + rnd() * 1400;
+    const amp = (14 + rnd() * 26) * k, ph = rnd() * 6, drift = (rnd() - .5) * .06, rot0 = rnd() * 360, sc = .7 + rnd() * .4;
+    let py = y, vy = -.05 - rnd() * .12, last = born;
+    addLive({ g, step(t) {
+      const age = t - born, dt = Math.min(40, t - last); last = t;
+      if (age > life) return false;
+      vy = Math.min(vy + .0006 * dt, .16 + .04 * k);
+      py += vy * dt;
+      const px = x + Math.sin(age / 330 + ph) * amp + drift * age;
+      const rot = rot0 + Math.sin(age / 330 + ph) * 55;
+      const op = Math.min(1, (life - age) / 700);
+      g.setAttribute('transform', `translate(${f(px)},${f(py)}) rotate(${f(rot)}) scale(${sc.toFixed(2)})`);
+      g.style.opacity = op.toFixed(2);
+      return true;
+    } });
+  }
+
+  /* ═════════════════ HOVER — local glow + fireflies ═════════════════ */
   const S = {};
-  function hover(span, key, kind) {
-    let lastT = 0;
-    span.addEventListener('mouseenter', () => {
-      span.classList.add('fl-hover');
-      const now = performance.now();
-      if (now - lastT < 900) return;
-      lastT = now;
-      const st = S[key];
-      particles(st, kind === 'bug' ? st?.nodStore || [] : st?.grainStore || [], kind);
-    });
-    span.addEventListener('mouseleave', () => span.classList.remove('fl-hover'));
+  function nearParts(st, lx, ly, R) {
+    return st.store.filter((p) => Math.hypot(p.x - lx, p.y - ly) < R);
   }
-  hover(first, 'first', 'bug');
-  hover(last, 'last', 'spark');
+  function onHover(st, e) {
+    if (!st || reduce) return;
+    const sr = st.span.getBoundingClientRect();
+    const lx = e.clientX - sr.left, ly = e.clientY - sr.top;
+    const F = st.F, k = Math.max(.55, F / 130);
+    const near = nearParts(st, lx, ly, F * .75);
+    near.forEach((p) => {
+      p.el.classList.add('fl-lit');
+      clearTimeout(p.timer);
+      p.timer = setTimeout(() => p.el.classList.remove('fl-lit'), 1100);
+    });
+    const now = performance.now();
+    if (now - (st.lastSpawn || 0) < 110 || live.length > 70) return;
+    st.lastSpawn = now;
+    const src = near.length ? near : nearParts(st, lx, ly, F * 1.3);
+    if (!src.length) return;
+    const pref = src.filter((p) => p.kind === (st.word === 'legume' ? 'nodule' : 'grain'));
+    const pool = pref.length ? pref : src;
+    for (let i = 0; i < (st.word === 'legume' ? 3 : 2); i++) {
+      const p = pool[Math.floor(rnd() * pool.length)];
+      firefly(sr.left + p.x + (rnd() - .5) * 8 * k, sr.top + p.y + (rnd() - .5) * 8 * k, st.word === 'legume' ? 'bug' : 'spark', k);
+    }
+  }
+  first.addEventListener('pointermove', (e) => onHover(S.first, e));
+  last.addEventListener('pointermove', (e) => onHover(S.last, e));
+
+  /* ═════════════════ STRETCH & PLUCK ═════════════════ */
+  let drag = null, suppressClick = false;
+  h1.addEventListener('pointerdown', (e) => {
+    const hit = e.target.closest && e.target.closest('.fl-hit');
+    if (!hit) return;
+    e.preventDefault();
+    const st = first.contains(hit) ? S.first : S.last;
+    const m = hit.getScreenCTM();
+    drag = { hit, st, x0: e.clientX, y0: e.clientY, inv: m ? m.inverse() : null, moved: 0 };
+    hit.classList.add('fl-grab');
+    try { hit.setPointerCapture?.(e.pointerId); } catch (_) {}
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+    drag.moved = Math.max(drag.moved, Math.hypot(dx, dy));
+    let lx = dx, ly = dy;
+    if (drag.inv) { lx = drag.inv.a * dx + drag.inv.c * dy; ly = drag.inv.b * dx + drag.inv.d * dy; }
+    const dist = Math.hypot(lx, ly) || 1, cap = drag.st.F * .55;
+    const pull = Math.min(dist * .45, cap) / dist;
+    const sc = 1 + Math.min(dist / 260, .3);
+    drag.hit.style.transform = `translate(${f(lx * pull)}px,${f(ly * pull)}px) scale(${sc.toFixed(3)})`;
+  });
+  window.addEventListener('pointerup', (e) => {
+    if (!drag) return;
+    const { hit, st } = drag;
+    drag = null;
+    hit.classList.remove('fl-grab');
+    const cur = hit.style.transform || 'none';
+    hit.style.transform = '';
+    hit.animate([
+      { transform: cur }, { transform: 'translate(0,0) scale(.9)', offset: .45 },
+      { transform: 'translate(0,0) scale(1.04)', offset: .75 }, { transform: 'translate(0,0) scale(1)' },
+    ], { duration: 650, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+    suppressClick = true;
+    setTimeout(() => { suppressClick = false; }, 50);
+    pluck(st, hit, e.clientX, e.clientY);
+  });
+
+  function pluck(st, hit, cx, cy) {
+    if (!st || reduce) return;
+    const b = hit.getBoundingClientRect();
+    const ox = b.left + b.width / 2, oy = b.top + b.height / 2;
+    const k = Math.max(.6, st.F / 130);
+    const kind = hit.dataset.kind;
+    const pool = st.word === 'legume'
+      ? ['leaf', 'leaf', 'nodule', 'nodule', 'pod', 'petal', kind === 'flower' ? 'petal' : kind]
+      : ['grain', 'grain', 'grain', 'blade', kind === 'blade' ? 'blade' : 'grain'];
+    const nFly = 5 + Math.floor(rnd() * 3);
+    for (let i = 0; i < nFly; i++) flyer(ox + (rnd() - .5) * 20, oy + (rnd() - .5) * 20, pool[Math.floor(rnd() * pool.length)], k);
+    const fallType = st.word === 'legume' ? 'leaf' : (rnd() > .5 ? 'blade' : 'grain');
+    const nFall = 4 + Math.floor(rnd() * 3);
+    for (let i = 0; i < nFall; i++) faller(ox + (rnd() - .5) * 60 * k, oy + (rnd() - .5) * 30 * k, i % 3 === 2 && st.word === 'legume' ? 'petal' : fallType, k);
+    // the plucked part briefly glows
+    hit.classList.add('fl-lit');
+    setTimeout(() => hit.classList.remove('fl-lit'), 900);
+  }
 
   /* ═════════════════ build / regrow ═════════════════ */
   let lastW = 0;
@@ -585,7 +703,10 @@
   }
   (document.fonts?.ready || Promise.resolve()).then(() => build(true));
 
-  h1.addEventListener('click', () => build(true));
+  h1.addEventListener('click', (e) => {
+    if (suppressClick || (e.target.closest && e.target.closest('.fl-hit'))) return;
+    build(true);
+  });
 
   let tId;
   window.addEventListener('resize', () => {

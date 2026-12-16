@@ -11,7 +11,7 @@
   --f-mono    : 'Inter',   sans-serif;
   --f-body    : 'Inter',   sans-serif;
 
-  --t-hero : clamp(3.4rem, 9vw,  9.2rem);
+  --t-hero : clamp(3.4rem, 9.6vw, 10rem);
   --t-h2   : clamp(2rem,   4vw,  3.4rem);
   --t-h3   : clamp(1.05rem, 2vw, 1.32rem);
 
@@ -2322,13 +2322,67 @@ section { padding: var(--sp-3xl) 0; }
 }
 
 /* ══════════════════════════════════════
-   FLORA — illustrated botanical lettering on hero name
+   FLORA — flat botanical lettering on hero name (see scripts/flora.js)
 ══════════════════════════════════════ */
 .hero-name { cursor: pointer; }
 .hero-name-first, .hero-name-last { isolation: isolate; }
-/* flora replaces the old shimmer sweep; solid letters stay legible behind the foliage */
 .hero-name-first::after, .hero-name-last::after { display: none; }
 [data-theme="dark"] .hero-name-first { color: rgba(226,232,240,.92); -webkit-text-stroke: 0; }
+
+.flora, .flora-fx {
+  --fl-stem     : #4caf7f;
+  --fl-stem-hi  : rgba(210,255,230,.35);
+  --fl-leaf     : #3d9e6d;
+  --fl-leaf-hi  : #66c794;
+  --fl-vein     : rgba(225,255,238,.6);
+  --fl-petal    : #b25cc2;
+  --fl-petal-m  : #e4a0df;
+  --fl-petal-c  : #fff2fc;
+  --fl-petal-w  : #eebbec;
+  --fl-keel     : #fbf1fb;
+  --fl-pvein    : rgba(130,40,130,.35);
+  --fl-pod      : #6dbd66;
+  --fl-pod-hi   : #bdeca8;
+  --fl-pea      : rgba(225,255,210,.45);
+  --fl-seam     : rgba(40,110,50,.6);
+  --fl-root     : #cfb38d;
+  --fl-hair     : rgba(214,190,150,.55);
+  --fl-nod      : #f08ea2;
+  --fl-nod-hi   : #ffe2e8;
+  --fl-nod-s    : #c45470;
+  --fl-blade    : #3f9f6f;
+  --fl-blade-hi : #76cd9a;
+  --fl-culm     : #82c27c;
+  --fl-grain    : #e6bb4f;
+  --fl-grain-hi : #fdeaa6;
+  --fl-grain-lo : #bb8722;
+  --fl-ridge    : rgba(255,250,220,.55);
+  --fl-awn      : #e3c06c;
+  --fl-soil     : rgba(205,176,138,.45);
+  --fl-glow     : #7dffd6;
+  --fl-rod      : #f2fffb;
+  --fl-spark    : #ffe07a;
+}
+[data-theme="light"] .flora, [data-theme="light"] .flora-fx {
+  --fl-stem     : #2f8058;
+  --fl-stem-hi  : rgba(255,255,255,.35);
+  --fl-leaf     : #34855c;
+  --fl-leaf-hi  : #5daf82;
+  --fl-vein     : rgba(255,255,255,.6);
+  --fl-pod      : #58a755;
+  --fl-pod-hi   : #a7dc96;
+  --fl-root     : #a7875e;
+  --fl-hair     : rgba(150,120,80,.6);
+  --fl-blade    : #2f8a5b;
+  --fl-blade-hi : #62b585;
+  --fl-culm     : #67a862;
+  --fl-grain    : #d8a63b;
+  --fl-grain-lo : #9c6c12;
+  --fl-soil     : rgba(140,110,75,.5);
+  --fl-glow     : #00b386;
+  --fl-rod      : #064d3b;
+  --fl-spark    : #f0a800;
+}
 .flora {
   position      : absolute;
   left          : 0;
@@ -2338,118 +2392,70 @@ section { padding: var(--sp-3xl) 0; }
   overflow      : visible;
   pointer-events: none;
   z-index       : 1;
-  --fl-ink      : rgba(2,22,15,.62);
-  --fl-stem     : #3f9f72;
-  --fl-stem-hi  : rgba(200,255,225,.38);
-  --fl-leaf     : #3a9a6a;
-  --fl-leaf-hi  : #62c391;
-  --fl-vein     : rgba(225,255,238,.55);
-  --fl-petal    : #b65fc4;
-  --fl-petal-m  : #e6a3e0;
-  --fl-petal-c  : #fff0fb;
-  --fl-petal-w  : #ecb7ea;
-  --fl-keel     : #fbf1fb;
-  --fl-pvein    : rgba(120,30,120,.45);
-  --fl-pod      : #6fbf6a;
-  --fl-pod-hi   : #b8eaa6;
-  --fl-pea      : rgba(225,255,210,.45);
-  --fl-seam     : #3f8a46;
-  --fl-root     : #cdb08a;
-  --fl-hair     : rgba(214,190,150,.55);
-  --fl-nod      : #ef8ea0;
-  --fl-nod-hi   : #ffe0e6;
-  --fl-nod-s    : #b54a66;
-  --fl-blade    : #3f9f6f;
-  --fl-blade-hi : #78cf9c;
-  --fl-blade-v  : rgba(230,255,240,.45);
-  --fl-culm     : #7fbf7a;
-  --fl-grain    : #e3b84e;
-  --fl-grain-hi : #fbe7a0;
-  --fl-grain-lo : #b8841f;
-  --fl-ridge    : rgba(130,85,10,.55);
-  --fl-awn      : #e0bd6a;
-  --fl-soil     : rgba(205,176,138,.5);
-  --fl-glow     : #8dffd8;
-  --fl-rod      : #e6fff6;
-  --fl-spark    : #ffe389;
-}
-[data-theme="light"] .flora {
-  --fl-ink      : rgba(18,46,34,.85);
-  --fl-stem     : #2f7f58;
-  --fl-stem-hi  : rgba(255,255,255,.4);
-  --fl-leaf     : #34845c;
-  --fl-leaf-hi  : #5aae80;
-  --fl-vein     : rgba(255,255,255,.6);
-  --fl-pod      : #5aa857;
-  --fl-pod-hi   : #a6db95;
-  --fl-seam     : #2f6f36;
-  --fl-root     : #a9885f;
-  --fl-hair     : rgba(150,120,80,.6);
-  --fl-blade    : #2f8a5b;
-  --fl-blade-hi : #62b585;
-  --fl-culm     : #6aa865;
-  --fl-grain    : #d6a43a;
-  --fl-grain-lo : #9c6c12;
-  --fl-soil     : rgba(140,110,75,.55);
-  --fl-glow     : #19c79a;
-  --fl-rod      : #0f6e55;
-  --fl-spark    : #f0b429;
 }
 .flora--back { z-index: -1; }
+.flora-fx {
+  position      : fixed;
+  inset         : 0;
+  width         : 100vw;
+  height        : 100vh;
+  overflow      : visible;
+  pointer-events: none;
+  z-index       : 60;
+}
 
-.flora .fl-ink        { fill: none; stroke: var(--fl-ink); stroke-width: calc(.85px * var(--k)); stroke-linejoin: round; stroke-linecap: round; }
-.flora .fl-ink-soft   { stroke-width: calc(.6px * var(--k)); opacity: .7; }
-.flora .fl-stem       { fill: var(--fl-stem); }
-.flora .fl-stem-hi    { fill: none; stroke: var(--fl-stem-hi); stroke-width: calc(1.1px * var(--k)); stroke-linecap: round; }
-.flora .fl-petiole    { fill: none; stroke: var(--fl-stem); stroke-width: calc(1.7px * var(--k)); stroke-linecap: round; }
-.flora .fl-thin       { stroke-width: calc(1.2px * var(--k)); }
-.flora .fl-tendril    { fill: none; stroke: var(--fl-stem); stroke-width: calc(1.15px * var(--k)); stroke-linecap: round; }
-.flora .fl-tendril--thick { stroke-width: calc(1.8px * var(--k)); }
-.flora .fl-leaf       { fill: var(--fl-leaf); }
-.flora .fl-leaf-hi    { fill: var(--fl-leaf-hi); }
-.flora .fl-vein       { fill: none; stroke: var(--fl-vein); stroke-width: calc(.6px * var(--k)); stroke-linecap: round; }
-.flora .fl-petal-w    { fill: var(--fl-petal-w); }
-.flora .fl-keel       { fill: var(--fl-keel); }
-.flora .fl-pvein      { fill: none; stroke: var(--fl-pvein); stroke-width: calc(.55px * var(--k)); stroke-linecap: round; }
-.flora .fl-pea        { fill: var(--fl-pea); }
-.flora .fl-seam       { fill: none; stroke: var(--fl-seam); stroke-width: calc(.8px * var(--k)); }
-.flora .fl-root       { fill: var(--fl-root); }
-.flora .fl-hair       { fill: none; stroke: var(--fl-hair); stroke-width: calc(.5px * var(--k)); stroke-linecap: round; }
-.flora .fl-nodule     { stroke: var(--fl-nod-s); stroke-width: calc(.7px * var(--k)); }
-.flora .fl-lenticel   { fill: var(--fl-nod-s); opacity: .55; }
-.flora .fl-nod-shine  { fill: rgba(255,255,255,.7); }
-.flora .fl-blade      { fill: var(--fl-blade); }
-.flora .fl-blade-hi   { fill: var(--fl-blade-hi); }
-.flora .fl-blade-vein { fill: none; stroke: var(--fl-blade-v); stroke-width: calc(.6px * var(--k)); stroke-linecap: round; }
-.flora .fl-culm       { fill: var(--fl-culm); }
-.flora .fl-node       { stroke: var(--fl-ink); stroke-width: calc(.8px * var(--k)); }
-.flora .fl-pedicel    { fill: none; stroke: var(--fl-culm); stroke-width: calc(1px * var(--k)); stroke-linecap: round; }
-.flora .fl-ridge      { fill: none; stroke: var(--fl-ridge); stroke-width: calc(.6px * var(--k)); stroke-linecap: round; }
-.flora .fl-awn        { fill: none; stroke: var(--fl-awn); stroke-width: calc(.6px * var(--k)); stroke-linecap: round; }
-.flora .fl-soil       { fill: none; stroke: var(--fl-soil); stroke-width: calc(1px * var(--k)); stroke-linecap: round; stroke-dasharray: 2 7; }
-.flora .fl-speck      { fill: none; stroke: var(--fl-soil); stroke-width: calc(2.2px * var(--k)); stroke-linecap: round; }
+.flora .fl-stem, .flora-fx .fl-stem { fill: var(--fl-stem); }
+.flora .fl-stem-hi    { fill: none; stroke: var(--fl-stem-hi); stroke-width: calc(.8px * var(--k)); stroke-linecap: round; }
+.fl-petiole           { fill: none; stroke: var(--fl-stem); stroke-width: calc(1.5px * var(--k, 1)); stroke-linecap: round; }
+.fl-thin              { stroke-width: calc(1.1px * var(--k, 1)); }
+.fl-tendril           { fill: none; stroke: var(--fl-stem); stroke-width: calc(1px * var(--k, 1)); stroke-linecap: round; }
+.fl-leaf              { fill: var(--fl-leaf); }
+.fl-leaf-hi           { fill: var(--fl-leaf-hi); }
+.fl-vein              { fill: none; stroke: var(--fl-vein); stroke-width: calc(.7px * var(--k, 1)); stroke-linecap: round; }
+.fl-petal-w           { fill: var(--fl-petal-w); }
+.fl-keel              { fill: var(--fl-keel); }
+.fl-pvein             { fill: none; stroke: var(--fl-pvein); stroke-width: calc(.6px * var(--k, 1)); stroke-linecap: round; }
+.fl-pea               { fill: var(--fl-pea); }
+.fl-seam              { fill: none; stroke: var(--fl-seam); stroke-width: calc(.8px * var(--k, 1)); stroke-linecap: round; }
+.fl-root              { fill: var(--fl-root); }
+.fl-hair              { fill: none; stroke: var(--fl-hair); stroke-width: calc(.5px * var(--k, 1)); stroke-linecap: round; }
+.fl-lenticel          { fill: var(--fl-nod-s); opacity: .45; }
+.fl-shine             { fill: rgba(255,255,255,.65); }
+.fl-blade             { fill: var(--fl-blade); }
+.fl-blade-hi          { fill: var(--fl-blade-hi); }
+.fl-culm              { fill: var(--fl-culm); }
+.fl-pedicel           { fill: none; stroke: var(--fl-culm); stroke-width: calc(1px * var(--k, 1)); stroke-linecap: round; }
+.fl-ridge             { fill: none; stroke: var(--fl-ridge); stroke-width: calc(.7px * var(--k, 1)); stroke-linecap: round; }
+.fl-awn               { fill: none; stroke: var(--fl-awn); stroke-width: calc(.7px * var(--k, 1)); stroke-linecap: round; }
+.fl-soil              { fill: none; stroke: var(--fl-soil); stroke-width: calc(1px * var(--k, 1)); stroke-linecap: round; stroke-dasharray: 2 8; }
 
-/* gentle sway for rice */
+/* continuous sway: rice tillers + every leaf, flower, pod, nodule and grain */
 .flora .fl-sway       { animation: flSway 5.5s ease-in-out infinite; }
 .flora .fl-sway--slow { animation-duration: 7.5s; }
-@keyframes flSway {
-  0%, 100% { transform: rotate(-1.4deg); }
-  50%      { transform: rotate(1.4deg); }
-}
+.flora .fl-sway-i     { --amp: 3deg; transform-origin: 0 0; animation: flSwayI 5s ease-in-out infinite; }
+.flora--legume        { animation: flDrift 8s ease-in-out infinite; }
+@keyframes flSway  { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
+@keyframes flSwayI { 0%, 100% { transform: rotate(calc(var(--amp) * -1)); } 50% { transform: rotate(var(--amp)); } }
+@keyframes flDrift { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(calc(-2px * var(--k))); } }
 
-/* hover: nodules / grains glow */
-.flora .fl-nod-g, .flora .fl-grain-g { transition: filter .5s ease; }
-.fl-hover .flora .fl-nod-g   { filter: drop-shadow(0 0 calc(5px * var(--k)) #ff8fb0) brightness(1.15); }
-.fl-hover .flora .fl-grain-g { filter: drop-shadow(0 0 calc(4px * var(--k)) var(--fl-spark)) brightness(1.12); }
+/* interactive parts */
+.flora .fl-hit        { pointer-events: visiblePainted; cursor: grab; transition: filter .45s ease; }
+.flora .fl-hit.fl-grab { cursor: grabbing; }
+.flora .fl-hit.fl-lit                    { filter: drop-shadow(0 0 calc(5px * var(--k)) var(--fl-glow)) brightness(1.18); }
+.flora .fl-hit.fl-lit[data-kind="nodule"] { filter: drop-shadow(0 0 calc(7px * var(--k)) #ff86aa) brightness(1.2); }
+.flora .fl-hit.fl-lit[data-kind="grain"]  { filter: drop-shadow(0 0 calc(6px * var(--k)) var(--fl-spark)) brightness(1.15); }
+.flora .fl-hit.fl-lit[data-kind="flower"] { filter: drop-shadow(0 0 calc(6px * var(--k)) #f6b6ff) brightness(1.12); }
 
-/* hover particles */
-.flora .fl-rod        { fill: var(--fl-rod); stroke: var(--fl-glow); stroke-width: calc(.6px * var(--k)); }
-.flora .fl-flagellum  { fill: none; stroke: var(--fl-rod); stroke-width: calc(.6px * var(--k)); opacity: .8; }
-.flora .fl-pollen     { fill: #fff7d6; }
+/* particles */
+.flora-fx .fl-bug     { filter: drop-shadow(0 0 4px var(--fl-glow)) drop-shadow(0 0 10px var(--fl-glow)); }
+.flora-fx .fl-spark   { filter: drop-shadow(0 0 5px var(--fl-spark)); }
+.flora-fx .fl-rod     { fill: var(--fl-rod); }
+.flora-fx .fl-flagellum { fill: none; stroke: var(--fl-rod); stroke-width: 1px; opacity: .85; }
+.flora-fx .fl-pollen  { fill: #fffbe6; }
 
 @media (prefers-reduced-motion: reduce) {
-  .flora .fl-sway { animation: none; }
+  .flora .fl-sway, .flora .fl-sway-i, .flora--legume { animation: none; }
 }
 @media (max-width: 760px) {
-  .hero-name { font-size: 10.6vw; }
+  .hero-name { font-size: 11vw; }
 }
