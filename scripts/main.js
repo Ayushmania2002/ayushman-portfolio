@@ -195,6 +195,31 @@
 
     // Timeline gallery cards
     document.querySelectorAll('.tl-card--gallery').forEach((card) => {
+      // Hover-dropdown preview → auto-cycling slideshow of all the card's images
+      const prev = card.querySelector('.tl-img-preview');
+      const list = (card.dataset.galleryImgs || '').split('|').map(s => s.trim()).filter(Boolean);
+      if (prev && list.length > 1) {
+        const first = prev.querySelector('img');
+        const alt0  = card.dataset.galleryAlt || (first && first.alt) || '';
+        prev.classList.add('tl-img-preview--multi');
+        const slides = [first];
+        list.slice(1).forEach((src, i) => {
+          const im = document.createElement('img');
+          im.src = src; im.alt = `${alt0} — ${i + 2}`; im.loading = 'lazy';
+          im.classList.add('tl-prev-off');
+          prev.appendChild(im);
+          slides.push(im);
+        });
+        let cur = 0, timer = null;
+        const step = () => {
+          slides[cur].classList.add('tl-prev-off');
+          cur = (cur + 1) % slides.length;
+          slides[cur].classList.remove('tl-prev-off');
+        };
+        card.addEventListener('mouseenter', () => { if (!timer) timer = setInterval(step, 2400); });
+        card.addEventListener('mouseleave', () => { clearInterval(timer); timer = null; });
+      }
+
       card.addEventListener('click', (e) => {
         if (e.target.closest('.tl-lab-btn')) return; // lab btn has its own handler
         const raw  = card.dataset.galleryImgs || '';

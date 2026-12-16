@@ -1810,6 +1810,11 @@ section { padding: var(--sp-3xl) 0; }
   transition   : opacity 0.5s ease 0.1s;
 }
 .tl-card--gallery:hover .tl-img-preview img { opacity: 0.85; }
+/* multi-image preview: stacked, cross-fading */
+.tl-img-preview--multi { position: relative; }
+.tl-img-preview--multi img + img { position: absolute; top: 0; left: 0; }
+.tl-card--gallery:hover .tl-img-preview img.tl-prev-off { opacity: 0; }
+.tl-img-preview--multi img { transition: opacity .9s ease; }
 .tl-card--gallery {
   cursor  : pointer;
   position: relative;
@@ -2305,20 +2310,6 @@ section { padding: var(--sp-3xl) 0; }
   font-family : var(--f-mono);
   border-left : 1px solid currentColor;
   padding-left: 6px;
-}
-
-/* ── Timeline cards with an always-visible slideshow ── */
-.tl-slideshow {
-  height       : 190px;
-  margin-top   : var(--sp-md);
-  border-radius: var(--r-sm);
-}
-.tl-slideshow .r-slide img { object-position: center 30%; }
-.tl-slideshow .r-slide-caption {
-  padding-right : 56px;
-  white-space   : nowrap;
-  overflow      : hidden;
-  text-overflow : ellipsis;
 }
 
 /* ══════════════════════════════════════
